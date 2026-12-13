@@ -1,0 +1,12 @@
+# secrets
+.env*
+!.env.example
+.claude/settings.local.json
+
+# pipeline downloads and outputs (~2 GB, rebuilt by the pipeline scripts)
+/pipeline/data/
+__pycache__/
+*.pyc
+*.log
+
+.DS_Store

@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+/* Google Maps-style tokens (THEME.md §2). Material 3-like roles; values are ours. */
+:root {
+  --surface: #FFFFFF;
+  --surface-dim: #F1F3F4;
+  --surface-container: #F8F9FA;
+  --on-surface: #1F1F1F;
+  --on-surface-variant: #5F6368;
+  --outline: #DADCE0;
+  --primary: #0B57D0;
+  --on-primary: #FFFFFF;
+  --primary-container: #D3E3FD;
+  --on-primary-container: #041E49;
+  --success: #188038;
+  --danger: #D93025;
+  --inverse-surface: #303134;
+  --on-inverse-surface: #F1F3F4;
+  --route: #1A73E8;
+  --route-alt: #AECBFA;
+  --scrim: rgb(0 0 0 / 0.4);
+  --elev-1: 0 1px 2px rgb(60 64 67 / 0.3), 0 1px 3px 1px rgb(60 64 67 / 0.15);
+  --elev-2: 0 1px 2px rgb(60 64 67 / 0.3), 0 2px 6px 2px rgb(60 64 67 / 0.15);
+  --elev-3: 0 4px 8px 3px rgb(60 64 67 / 0.15), 0 1px 3px rgb(60 64 67 / 0.3);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --surface: #1F1F1F; --surface-dim: #2A2A2A; --surface-container: #262626; --on-surface: #E3E3E3;
+    --on-surface-variant: #9AA0A6; --outline: #3C4043; --primary: #A8C7FA; --on-primary: #062E6F;
+    --primary-container: #0842A0; --on-primary-container: #D3E3FD; --success: #81C995; --danger: #F28B82;
+    --inverse-surface: #E3E3E3; --on-inverse-surface: #1F1F1F; --route: #8AB4F8; --route-alt: #5F6368;
+    --scrim: rgb(0 0 0 / 0.6);
+    --elev-1: 0 1px 3px rgb(0 0 0 / 0.6), 0 0 0 1px #3C4043;
+    --elev-2: 0 2px 8px rgb(0 0 0 / 0.6), 0 0 0 1px #3C4043;
+    --elev-3: 0 6px 16px rgb(0 0 0 / 0.6), 0 0 0 1px #3C4043;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --surface: #1F1F1F; --surface-dim: #2A2A2A; --surface-container: #262626; --on-surface: #E3E3E3;
+  --on-surface-variant: #9AA0A6; --outline: #3C4043; --primary: #A8C7FA; --on-primary: #062E6F;
+  --primary-container: #0842A0; --on-primary-container: #D3E3FD; --success: #81C995; --danger: #F28B82;
+  --inverse-surface: #E3E3E3; --on-inverse-surface: #1F1F1F; --route: #8AB4F8; --route-alt: #5F6368;
+  --scrim: rgb(0 0 0 / 0.6);
+  --elev-1: 0 1px 3px rgb(0 0 0 / 0.6), 0 0 0 1px #3C4043;
+  --elev-2: 0 2px 8px rgb(0 0 0 / 0.6), 0 0 0 1px #3C4043;
+  --elev-3: 0 6px 16px rgb(0 0 0 / 0.6), 0 0 0 1px #3C4043;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-dim: var(--surface-dim);
+  --color-surface-container: var(--surface-container);
+  --color-fg: var(--on-surface);
+  --color-fg2: var(--on-surface-variant);
+  --color-outline: var(--outline);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-inverse: var(--inverse-surface);
+  --color-on-inverse: var(--on-inverse-surface);
+  --font-sans: var(--font-roboto);
+  --font-display: var(--font-roboto-flex);
+  --shadow-e1: var(--elev-1);
+  --shadow-e2: var(--elev-2);
+  --shadow-e3: var(--elev-3);
+  --ease-emph: var(--ease);
+}
+
+/* Type scale (THEME.md §2.2) */
+@utility t-title-lg { font-family: var(--font-roboto-flex), var(--font-roboto), sans-serif; font-size: 22px; line-height: 28px; font-weight: 400; }
+@utility t-title-md { font-size: 16px; line-height: 24px; font-weight: 500; }
+@utility t-body-lg { font-size: 16px; line-height: 24px; }
+@utility t-body-md { font-size: 14px; line-height: 20px; }
+@utility t-body-sm { font-size: 12px; line-height: 16px; }
+@utility t-label-lg { font-size: 14px; line-height: 20px; font-weight: 500; }
+@utility t-label-md { font-size: 12px; line-height: 16px; font-weight: 500; }
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--surface-dim);
+  color: var(--on-surface);
+  font-family: var(--font-roboto), system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+/* Headings and containers that receive focus programmatically (tabindex=-1) don't get a ring. */
+:focus-visible:not([tabindex="-1"]) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.material-symbols-rounded {
+  font-family: 'Material Symbols Rounded';
+  font-weight: normal;
+  font-style: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  direction: ltr;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+/* Photo viewer opening (THEME.md §2.5): 200 ms fade + scale from 0.98 */
+@keyframes lb-open { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
+.anim-open { animation: lb-open 200ms var(--ease) both; }
+/* Shimmer for skeletons (off under reduced motion via the rule below) */
+@keyframes lb-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-dim) 0%, var(--surface-container) 50%, var(--surface-dim) 100%) var(--surface-dim);
+  background-size: 200% 100%;
+  animation: lb-shimmer 1.2s linear infinite;
+  border-radius: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+
+/* MapLibre pieces in our colours */
+.maplibregl-ctrl-attrib, .maplibregl-ctrl-scale { font: 11px var(--font-roboto), system-ui, sans-serif; }
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact { background: var(--surface); color: var(--on-surface-variant); }
+.maplibregl-ctrl-attrib a { color: inherit; } /* MapLibre makes links near-black: unreadable on the dark theme */
+/* Our zoom/location buttons sit over the bottom-right corner; keep the scale bar to their left. */
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale { margin-right: 72px; }
+.maplibregl-ctrl-scale {
+  background: color-mix(in srgb, var(--surface) 80%, transparent); color: var(--on-surface-variant);
+  border-color: var(--on-surface-variant); height: 14px; line-height: 12px;
+}
