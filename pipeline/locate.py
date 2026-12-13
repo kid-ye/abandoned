@@ -29,22 +29,25 @@ SKIP = {"PPLQ", "PPLH", "PPLW", "PPLCH", "PPLX"}  # abandoned, historical, destr
 
 
 def admin():
-    """Towns (1,000+ people), regions and countries from the dump; cached as admin.json (the dump takes ~1 min)."""
+    """Towns (1,000+ people), regions and countries from the dump; cached as admin.json (the dump takes ~1 min).
+    "sections" are city districts with 1,000+ people (Neukölln): not used for labels, only by rules.living_town."""
     path = os.path.join(GEONAMES, "admin.json")
     if os.path.exists(path):
         return json.load(open(path, encoding="utf-8"))
-    towns, regions, countries = [], {}, {}
+    towns, sections, regions, countries = [], [], {}, {}
     with zipfile.ZipFile(os.path.join(GEONAMES, "allCountries.zip")) as z, z.open("allCountries.txt") as raw:
         for line in io.TextIOWrapper(raw, encoding="utf-8"):
             c = line.split("\t")
             cls, code, cc = c[6], c[7], c[8]
             if cls == "P" and code not in SKIP and int(c[14] or 0) >= 1000:
                 towns.append([float(c[4]), float(c[5]), c[1], cc, c[10]])
+            elif cls == "P" and code == "PPLX" and int(c[14] or 0) >= 1000:
+                sections.append([float(c[4]), float(c[5]), c[1]])
             elif cls == "A" and code == "ADM1":
                 regions[f"{cc}.{c[10]}"] = c[0]
             elif cls == "A" and code in ("PCLI", "PCLD", "PCLF", "PCLS", "PCL", "PCLIX") and cc not in countries:
                 countries[cc] = c[0]
-    out = {"towns": towns, "regions": regions, "countries": countries}
+    out = {"towns": towns, "sections": sections, "regions": regions, "countries": countries}
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False)
     return out

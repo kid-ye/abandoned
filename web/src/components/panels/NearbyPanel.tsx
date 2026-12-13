@@ -40,7 +40,8 @@ export default function NearbyPanel() {
     return () => setSelected(null);
   }, [box, main]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const within = useCallback((lon: number, lat: number) => !!at && distance(at.lon, at.lat, lon, lat) <= km * 1000, [at?.lat, at?.lon, km]); // eslint-disable-line react-hooks/exhaustive-deps
+  // > 2 m: leave out the place the list was opened from (the link rounds its position to ~1 m)
+  const within = useCallback((lon: number, lat: number) => { const d = at ? distance(at.lon, at.lat, lon, lat) : Infinity; return d > 2 && d <= km * 1000; }, [at?.lat, at?.lon, km]); // eslint-disable-line react-hooks/exhaustive-deps
   const full = !!meta && !!box && canListAll(meta, box);
   const { rows, total, loading } = useListing(box, within, full);
   const sorted = useMemo(() => (at ? [...rows].sort((a, b) => distance(at.lon, at.lat, a[1], a[2]) - distance(at.lon, at.lat, b[1], b[2])) : rows), [rows, at?.lat, at?.lon]); // eslint-disable-line react-hooks/exhaustive-deps

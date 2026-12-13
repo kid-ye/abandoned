@@ -63,8 +63,6 @@ def clean_name(name, t):
 
 
 def keep(p, fam):
-    if NOT_PLACES.search(p["type"].lower()):
-        return False
     if p.get("name") or p.get("wikidata_id"):
         return True
     return fam not in (RUINS, BUILDING) or bool(NOTABLE_BUILDINGS.search(p["type"].lower()))
@@ -157,7 +155,7 @@ _towns = None
 
 def living_town(p, t):
     """A "ghost town" or ancient city with the name of a living town (1,000+ people, GeoNames) within 5 km is that
-    town: Wikidata files Trier as an "ancient city". Needs data/raw/geonames/admin.json from locate.py."""
+    town (or city district): Wikidata files Trier as an "ancient city" and Neukölln as an "abandoned village". Needs data/raw/geonames/admin.json from locate.py."""
     global _towns
     if not p.get("name") or not re.search(r"\b(city|town|village|settlement)\b", t.lower()):
         return False
@@ -165,7 +163,8 @@ def living_town(p, t):
         path = os.path.join(ROOT, "data", "raw", "geonames", "admin.json")
         _towns = {}
         if os.path.exists(path):
-            for lat, lon, name, _, _ in json.load(open(path, encoding="utf-8"))["towns"]:
+            a = json.load(open(path, encoding="utf-8"))
+            for lat, lon, name, *_ in a["towns"] + a.get("sections", []):
                 _towns.setdefault(norm_name(name), []).append({"lat": lat, "lon": lon})
     return any(_metres(p, q) <= 5000 for q in _towns.get(norm_name(p["name"]), ()))
 
@@ -186,7 +185,9 @@ def load_places(minor=False):
             # "tower" alone says nothing: Wardrobe Tower is a castle ruin, not industry
             if by_name in (MILITARY, RELIGIOUS, INDUSTRY, TRANSPORT):
                 fam = by_name
-        if keep(p, fam) and not living_town(p, t):
+        if NOT_PLACES.search(p["type"].lower()) or living_town(p, t):
+            continue  # not abandoned places at all: not even map-only "minor" dots
+        if keep(p, fam):
             if p.get("name"):
                 p["name"] = clean_name(p["name"], t)
             places.append((p, t, fam))

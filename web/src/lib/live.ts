@@ -22,7 +22,8 @@ export function wikiSummary(title: string): Promise<WikiSummary | null> {
     const r = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`, { signal: AbortSignal.timeout(8000) });
     if (!r.ok) return null;
     const d = await r.json();
-    return d.extract ? { extract: d.extract, description: d.description, thumbnail: d.thumbnail?.source, original: d.originalimage?.source, url: d.content_urls?.desktop?.page } : null;
+    // type 'standard': not a disambiguation page
+    return d.extract && d.type === 'standard' ? { extract: d.extract, description: d.description, thumbnail: d.thumbnail?.source, original: d.originalimage?.source, url: d.content_urls?.desktop?.page } : null;
   });
 }
 

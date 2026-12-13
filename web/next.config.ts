@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  devIndicators: false, // the dev badge sits on top of the rail's theme button
   // End-to-end tests build and serve from their own folder (npm run build:test / start:test), so they never
   // overwrite the dev server's .next while it's running.
   distDir: process.env.npm_lifecycle_event?.endsWith(':test') ? '.next-test' : '.next',

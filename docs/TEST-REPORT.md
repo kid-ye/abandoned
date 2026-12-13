@@ -3,6 +3,44 @@
 Tested by hand in the browser against the dev server (`npm run dev`, localhost:3000), at desktop size (1400×900) and
 phone size (375×812), with the current data (538,837 places).
 
+## Retest — 2026-12-13
+
+Full pass in the browser after the scaling work (528,220 places; data and search served from our own files, outside
+services only through the `/api` proxy). Desktop (1400×900) on the dev server; phone (375×812) on a production build.
+
+**Fixed in this pass**
+- **Junk Wikipedia intros:** Neukölln showed `%5B%5BWikipedia%3ARedirects+for+discussion…` as its Quick facts.
+  `pipeline/wiki.py` now drops disambiguation pages ("may refer to:"), maintenance notices and one-word leads, and
+  trims leads that end in ":" to their whole sentences (70 of 29,542 intros dropped). The live fallback in
+  `web/src/lib/live.ts` ignores disambiguation pages too.
+- **City districts filed as ghost towns:** Neukölln (Berlin) was an "Abandoned village"; 34 more like it (Moscow
+  districts, Pest, Galt). GeoNames city sections with 1,000+ people now count as living towns (`locate.py`,
+  `rules.living_town`).
+- **Dropped places came back as map dots:** with `minor=True` (what the build uses) everything the filters rejected,
+  living towns and artworks included, was kept as an unnamed "minor" dot with its own place page. They're now skipped
+  outright (729 fewer minor dots). Old links to them show "Place not found".
+- **Nearby listed the place itself** ("Kolmanskop, 10 m away"): places within 2 m of the point are left out.
+- **Area tab title:** `/area/r62422` is now "Berlin, Germany · Left Behind", set on the server from the prebuilt
+  border, so shared links get it too.
+- **Next.js dev badge** hidden (`devIndicators: false`).
+- **Stale server data after a rebuild:** place pages rendered on the server kept the old `meta.json` in memory until
+  restart, mixing the old type list with new detail files. It's now reread when the file changes; a missing detail
+  file (mid-rebuild) gives "not found" instead of a crash.
+
+**Checked and working:** search (places at once, areas from Photon), place page and its three tabs, photo viewer
+(arrow keys, Esc), Save + Undo, Share with QR code, Nearby (radius chips), directions (Lüderitz → Kolmanskop: car
+10 min / 12 km, foot 1 h 5 min, bike 33 min), Berlin area page (border, 826 places), right-click menu, "What's here?"
+(Goßener Straße), measure (14 km), Saved, Recents, main menu, dark theme, category chips, map hover card and click,
+phone layout (bottom sheet half and full, place page, search).
+
+**Still open**
+- **"Pripyat" finds only the area**, not the ghost town: our data uses OpenStreetMap's spelling "Prypiat". Needs
+  English alternative names (Wikidata labels/aliases) in the search shards.
+- **Doubtful "disused" places in Berlin:** Bauhaus Archive and Museum of Film and Television are listed as "Disused
+  museum" (both open; probably OSM tags left from a move or renovation).
+- **Dev server only:** on a cold start the basemap stays blank for ~8 s while the dev bundles compile; the production
+  build draws it within 2 s.
+
 ## Fixes (same day)
 
 - **Search:** `searchAll()` in `web/src/lib/search.ts` shows our places as soon as they load and adds areas when Photon
@@ -69,14 +107,14 @@ GeoNames, but the dataset as a whole needs crediting.
   "Lock Keeper's Cottage" (retail).
 
 ### 6. Smaller issues
-- **Next.js dev badge in the way:** the round "N" badge (bottom left) covers the rail's theme button, so it can't be
+- **Next.js dev badge in the way (FIXED 2026-12-13):** the round "N" badge (bottom left) covers the rail's theme button, so it can't be
   clicked, and overlaps the list's count line on phones. Development only; hide it with `devIndicators: false` in
   `next.config.ts`.
 - **One broken thumbnail:** one Commons thumbnail in the Photos grid failed to load. The same URL loads fine on retry,
   so the failure was temporary, but the tile stays blank with no fallback.
-- **Nearby lists the place itself:** opening Nearby from Kolmanskop lists Kolmanskop first, "10 m away".
+- **Nearby lists the place itself (FIXED 2026-12-13):** opening Nearby from Kolmanskop lists Kolmanskop first, "10 m away".
 - **Directions with only a destination:** the map stays at world zoom instead of showing the destination.
-- **Area page tab title:** `/area/r62422` keeps the generic title "Left Behind · a map of abandoned places" instead of
+- **Area page tab title (FIXED 2026-12-13):** `/area/r62422` keeps the generic title "Left Behind · a map of abandoned places" instead of
   "Berlin".
 
 ## Working

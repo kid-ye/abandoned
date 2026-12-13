@@ -14,11 +14,17 @@ from enrich_photos import chunks, get, ok_photo
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "data", "wiki.json")
 MAX_CHARS = 700
+# disambiguation pages, maintenance notices, and leads cut off before the first sentence ends
+JUNK = re.compile(r"other meanings for|for namesakes|%5B")
 
 
 def intro(text):
     """First paragraph, cut at a sentence end before MAX_CHARS."""
     text = (text or "").strip().split("\n")[0].strip()
+    if text.endswith(":"):  # a list follows: keep the whole sentences before it, if any
+        text = text[:text.rfind(". ") + 1]
+    if JUNK.search(text) or (len(text) < 40 and not text.endswith(".")):
+        return ""
     if len(text) <= MAX_CHARS:
         return text
     cut = text[:MAX_CHARS]
@@ -56,6 +62,7 @@ def fetch(titles):
 def main():
     from rules import load_places
     have = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else {}
+    have = {t: v and [intro(v[0]), *v[1:]] for t, v in have.items()}  # re-clean stored intros
     titles = sorted({p["wikipedia"].replace("_", " ") for p, _, _ in load_places(minor=True) if p.get("wikipedia")})
     todo = [t for t in titles if t not in have]
     print(f"wikipedia: {len(titles)} articles, {len(todo)} to fetch")
