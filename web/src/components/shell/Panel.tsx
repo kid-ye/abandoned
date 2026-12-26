@@ -26,7 +26,7 @@ export default function Panel({ children }: { children: React.ReactNode }) {
     const home = pathname === '/';
     const pin = pathname === '/here'; // dropped pin: a card over the map first, like Google
     setPanelOpen(!home && !pin);
-    setSheetSnap(home || pin ? 'peek' : 'half');
+    setSheetSnap(home ? 'peek' : 'half');
     scroller.current?.scrollTo({ top: 0 });
     setScrolled(false);
   }, [pathname, setPanelOpen, setSheetSnap]);
@@ -46,8 +46,11 @@ export default function Panel({ children }: { children: React.ReactNode }) {
       </div>
       {!sheet && (
         <button type="button" onClick={() => setPanelOpen(!panelOpen)} aria-expanded={panelOpen}
-          aria-label={panelOpen ? 'Collapse side panel' : 'Expand side panel'} title={panelOpen ? 'Collapse side panel' : 'Expand side panel'}
-          className={`absolute top-1/2 left-full grid h-12 max-md:hidden w-6 -translate-y-1/2 place-items-center rounded-r-lg bg-surface text-fg2 shadow-e1 hover:text-fg ${panelOpen ? '' : 'translate-x-[72px]'}`}>
+          aria-label={panelOpen ? 'Collapse side panel' : 'Expand side panel'}
+          className={`group absolute top-1/2 left-full grid h-12 max-md:hidden w-6 -translate-y-1/2 place-items-center rounded-r-lg bg-surface text-fg2 shadow-e1 hover:text-fg ${panelOpen ? '' : 'translate-x-[72px]'}`}>
+          <span aria-hidden className="pointer-events-none absolute left-full ml-2 hidden whitespace-nowrap rounded bg-inverse px-3 py-2 text-on-inverse t-label-md group-hover:block group-focus-visible:block">
+            {panelOpen ? 'Hide places' : 'Show places'}
+          </span>
           <Icon name={panelOpen ? 'chevron_left' : 'chevron_right'} size={20} />
         </button>
       )}

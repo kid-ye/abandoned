@@ -1,6 +1,6 @@
 'use client';
 // "What's here?" / dropped pin (THEME.md §5.14). Desktop: a small card at the bottom centre of the map (panel closed);
-// click it to open the full panel. Phone: the sheet at peek. Panel: address, coordinates, actions.
+// click it to open the full panel. Phone: half sheet with actions. Panel: address, coordinates, actions.
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -12,7 +12,7 @@ import { useApp } from '@/components/shell/AppState';
 import Icon from '@/components/ui/Icon';
 import ShareDialog from '@/components/ui/ShareDialog';
 import { useToast } from '@/components/ui/Toast';
-import { RAIL_WIDTH, reducedMotion, useIsDesktop, useIsMobile, viewPadding } from '@/components/shell/useLayout';
+import { RAIL_WIDTH, WORLD_VIEW, reducedMotion, useIsDesktop, useIsMobile, viewPadding } from '@/components/shell/useLayout';
 
 type Address = { name: string; detail: string };
 
@@ -46,8 +46,9 @@ export default function HerePanel() {
     setSelected({ lon: at.lon, lat: at.lat });
     setPanelTitle('Dropped pin');
     const map = main?.getMap();
-    if (map && !map.getBounds().contains([at.lon, at.lat]))
-      map.flyTo({ center: [at.lon, at.lat], zoom: Math.max(map.getZoom(), 14), padding: viewPadding(), animate: !reducedMotion() });
+    // At world zoom almost every coordinate is in bounds, even on a fresh deep link.
+    if (map && (map.getZoom() === WORLD_VIEW.zoom || !map.getBounds().contains([at.lon, at.lat])))
+      map.flyTo({ center: [at.lon, at.lat], zoom: Math.max(map.getZoom(), 14), padding: viewPadding(), animate: map.getZoom() !== WORLD_VIEW.zoom && !reducedMotion() });
     let alive = true;
     setAddr(undefined);
     reverse(at.lat, at.lon).then((a) => alive && setAddr(a), () => alive && setAddr(null));

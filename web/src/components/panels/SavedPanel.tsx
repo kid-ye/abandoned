@@ -1,6 +1,8 @@
 'use client';
 // Saved and Recents (THEME.md §6): Google's "Saved" layout — header, count, rows with thumbnails, a ⋮ per row.
 
+import { useMap } from 'react-map-gl/maplibre';
+import { WORLD_VIEW, viewPadding } from '@/components/shell/useLayout';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { placeHref } from '@/lib/ids';
@@ -54,6 +56,16 @@ export default function SavedPanel({ kind = 'saved' }: { kind?: 'saved' | 'recen
   const [which, setWhich] = useState<SavedList>('saved');
   const list = kind === 'saved' ? saved.filter((p) => (p.list ?? 'saved') === which) : recents;
   const router = useRouter();
+  const { main } = useMap();
+  const framed = useRef(false);
+  useEffect(() => {
+    const map = main?.getMap();
+    if (kind !== 'recents' || !map || !recents.length || framed.current) return;
+    framed.current = true;
+    if (map.getZoom() !== WORLD_VIEW.zoom) return;
+    const { lat, lon } = recents[0];
+    map.flyTo({ center: [lon, lat], padding: viewPadding(), zoom: 14, animate: false });
+  }, [main, recents, kind]);
   const { meta, setSelected, setArea, setPanelTitle } = useApp();
   const title = kind === 'saved' ? 'Saved' : 'Recents';
   useEffect(() => { setSelected(null); setArea(null); setPanelTitle(title); }, [setSelected, setArea, setPanelTitle, title]);
@@ -96,6 +108,8 @@ export default function SavedPanel({ kind = 'saved' }: { kind?: 'saved' | 'recen
           <p className="mt-1 text-fg2 t-body-md">
             {kind === 'saved' ? (which === 'want' ? 'Use ⋮ on a saved place to move it here.' : 'Open a place and press Save to keep it here.') : 'Places you open will show up here.'}
           </p>
+          <button type="button" onClick={() => router.push('/')}
+            className="mt-3 min-h-11 rounded-full px-4 text-primary t-label-lg hover:bg-surface-dim">Explore the map</button>
         </div>
       ) : (
         <ul className="border-t border-outline">

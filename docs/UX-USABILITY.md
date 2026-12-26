@@ -1,10 +1,20 @@
-﻿# Left Behind usability plan
+# Left Behind usability plan
 
-Branch `ux/maps-usability` · Baseline `82f3818` · Status: planned
+Branch `ux/maps-usability` · Baseline `82f3818` · Status: implemented and browser-tested, pending owner review
 
 Keep the Google Maps-style interface described in docs/THEME.md. Preserve the full-screen map, search bar, category chips, desktop rail, bottom sheets, map colors, typography, markers and light/dark themes. Use existing components and spacing. Keep the map usable while panels are open.
 
 Work through one group at a time. Check a box only after the behavior passes and the before/after screenshots have been reviewed. Leave unrelated work in the checkout untouched.
+
+## Implementation review
+
+The four groups are implemented. The checklist below retains the original acceptance criteria for the owner walkthrough. Automated checks do not cover every combination of device, data, gesture and network state.
+
+- The production build, TypeScript and ESLint passed. Vitest passed 72 tests. Playwright passed 53 checks with nine device-specific skips and no failures, including visual checks against the three reviewed mobile place snapshots.
+- Before the fix, Save was below the 360 × 740 viewport and the confirmation overlapped the sheet by 214 px. The coordinate link stayed at zoom 1.6 on both layouts. All three regressions now pass. Delayed map initialization also preserves the selected tab and keyboard focus.
+- Additional Chrome checks covered denied location access, empty results, long press, blocked photos and successful retry. The automated suite used simulated external services. Live captures used public services without a Mapillary token.
+- To keep lookups small, search requests up to five location labels. Lists enrich up to five unnamed entries among the first ten rows. Other unnamed entries use coordinates. Recents centers the latest entry from world zoom and keeps an existing closer view.
+- Outstanding manual review includes physical iOS and Android, system safe areas, very long titles, and adjustment of sheet heights based on real-device feedback.
 
 ## 1. Fix overlapping controls and map position
 

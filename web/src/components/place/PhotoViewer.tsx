@@ -27,6 +27,7 @@ export default function PhotoViewer({ place }: { place: Place }) {
   const n = slides.length;
   const i = Math.max(0, Math.min(n - 1, Number(params.get('i')) || 0));
   const s = slides[i];
+  const [failed, setFailed] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
   const [mounted, setMounted] = useState(false);
   const closeBtn = useRef<HTMLButtonElement>(null);
@@ -92,9 +93,13 @@ export default function PhotoViewer({ place }: { place: Place }) {
       onPointerDown={(e) => { swipe.current = e.clientX; }}
       onPointerUp={(e) => { if (swipe.current !== null && Math.abs(e.clientX - swipe.current) > 50) go(i + (e.clientX < swipe.current ? 1 : -1)); swipe.current = null; }}>
       <div className="relative min-h-0 flex-1">
-        {s ? (
+        {s && failed === s.key ? (
+          <div className="absolute inset-0 grid place-items-center">
+            <button type="button" className="min-h-11 px-4 text-white" onClick={() => setFailed(null)}>Photo unavailable · Retry</button>
+          </div>
+        ) : s ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={s.key} {...srcFor(s.at, 1280, '100vw')} alt={s.alt} draggable={false} decoding="async"
+          <img key={s.key} onError={() => setFailed(s.key)} {...srcFor(s.at, 1280, '100vw')} alt={s.alt} draggable={false} decoding="async"
             className="absolute inset-0 size-full object-contain transition-opacity duration-150" />
         ) : (
           <p className="absolute inset-0 grid place-items-center text-white/70 t-body-lg">{loadingPhotos ? 'Loading photos…' : 'No photos of this place yet.'}</p>

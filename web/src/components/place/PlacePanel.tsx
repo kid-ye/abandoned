@@ -98,7 +98,12 @@ export default function PlacePanel({ place }: { place: Place }) {
     setTab('overview');
     setMoreFacts(false);
     addRecent(savedShape);
-    heading.current?.focus({ preventScroll: true });
+    if (document.activeElement === document.body || !heading.current?.closest('article')?.contains(document.activeElement))
+      heading.current?.focus({ preventScroll: true });
+  }, [place.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Map readiness must never reset the active tab or move keyboard focus.
+  useEffect(() => {
     const map = main?.getMap();
     if (!map) return;
     if (!map.getBounds().contains([place.lon, place.lat]) || map.getZoom() < 12) {
@@ -173,11 +178,11 @@ export default function PlacePanel({ place }: { place: Place }) {
       {/* ① Photos: under the floating search box on desktop, like Google */}
       <div className="md:-mt-[72px]">
         {hero.length > 0 ? (
-          <PhotoCarousel slides={hero} label={name} onOpen={openPhoto} />
+          <PhotoCarousel slides={hero} label={name} total={slides.length} onOpen={openPhoto} />
         ) : loadingPhotos ? (
-          <div aria-hidden className="skeleton h-[240px] !rounded-none" /> /* same height as photos or the band: no layout shift */
+          <div aria-hidden className="skeleton h-[240px] max-md:h-[clamp(112px,17dvh,180px)] !rounded-none" /> /* same height as photos or the band: no layout shift */
         ) : (
-          <MapPlaceholder id={place.id} family={place.family} iconSize={48} className="h-[240px] w-full md:pt-[60px]">
+          <MapPlaceholder id={place.id} family={place.family} iconSize={48} className="h-[240px] max-md:h-auto max-md:py-2 w-full md:pt-[60px]">
             <span className="text-fg2 t-body-md">No photos of this place yet</span>
             {slides.length > 0 && (
               <button type="button" onClick={() => openPhoto(0)}
@@ -194,7 +199,7 @@ export default function PlacePanel({ place }: { place: Place }) {
       </div>
 
       {/* ② Title block */}
-      <header className="px-6 pt-5 pb-3">
+      <header className="px-6 pt-5 pb-3 max-md:py-2">
         <h1 id="place-title" ref={heading} tabIndex={-1} className="t-title-lg outline-none">{name}</h1>
         <p className="mt-1 flex items-center gap-1.5 text-fg2 t-body-md">
           <Icon name={FAMILY_ICONS[place.family]} size={18} style={{ color: FAMILY_COLORS[place.family] }} />
@@ -216,7 +221,7 @@ export default function PlacePanel({ place }: { place: Place }) {
       </div>
 
       {/* ④ Actions */}
-      <ul aria-label="Actions" className="flex justify-around overflow-x-auto px-3 pt-4 pb-3 [scrollbar-width:none]">
+      <ul aria-label="Actions" className="flex justify-around overflow-x-auto px-3 pt-4 pb-3 max-md:py-1 [scrollbar-width:none]">
         {actions.map((a) => {
           const inner = (
             <>

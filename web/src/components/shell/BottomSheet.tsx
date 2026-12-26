@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { SheetSnap } from '@/components/shell/AppState';
+import { halfSheetHeight } from './useLayout';
 import Icon from '@/components/ui/Icon';
 
 const PEEK_PX = 140;
@@ -12,7 +13,7 @@ const ORDER: SheetSnap[] = ['peek', 'half', 'full'];
 
 function heightFor(snap: SheetSnap): number {
   const vh = window.innerHeight;
-  return snap === 'peek' ? PEEK_PX : snap === 'half' ? Math.round(vh * 0.5) : vh;
+  return snap === 'peek' ? PEEK_PX : snap === 'half' ? halfSheetHeight(window.location.pathname, vh) : vh;
 }
 
 export function useSheet(on: boolean, snap: SheetSnap, onSnap: (s: SheetSnap) => void, title: string) {
@@ -93,7 +94,7 @@ export function useSheet(on: boolean, snap: SheetSnap, onSnap: (s: SheetSnap) =>
   return {
     top,
     style: { height },
-    className: `fixed inset-x-0 bottom-0 z-[22] flex flex-col bg-surface shadow-e3 ${full ? '' : 'rounded-t-2xl'} ${drag === null ? 'transition-[height,border-radius] duration-300 ease-emph' : ''}`,
-    contentClass: 'min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)] outline-none',
+    className: `fixed inset-x-0 bottom-0 z-[22] flex flex-col bg-surface shadow-e3 ${full ? '' : 'rounded-t-2xl'} ${drag === null ? 'transition-[height,border-radius] duration-200 ease-emph' : ''}`,
+    contentClass: 'min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-pb-6 pb-[env(safe-area-inset-bottom)] outline-none',
   };
 }

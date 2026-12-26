@@ -4,6 +4,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { useLocations } from '@/lib/useLocations';
 import { areaHref, placeHref } from '@/lib/ids';
 import { FAMILY_ICONS } from '@/lib/icons';
 import { useRecents, type RecentPlace } from '@/lib/recents';
@@ -37,6 +38,7 @@ export default function SearchBox() {
   const [q, setQ] = useState('');
   const [opts, setOpts] = useState<Option[]>([]);
   const [open, setOpen] = useState(false);
+  const locations = useLocations(open ? opts.flatMap((o) => o.kind === 'place' ? [o.p[1]] : []) : []);
   const [activeIdx, setActiveIdx] = useState(-1);
   const [photon, setPhoton] = useState<SearchResults['photon']>('ok');
   const [looking, setLooking] = useState(false); // Nominatim lookup after Enter
@@ -153,7 +155,7 @@ export default function SearchBox() {
   };
   const text = (o: Option): [React.ReactNode, string] =>
     o.kind === 'area' ? [highlight(o.a.name, term), [o.a.kind, o.a.where].filter(Boolean).join(', ')]
-      : o.kind === 'place' ? [highlight(o.p[0], term), meta?.families[o.p[2]] ?? '']
+      : o.kind === 'place' ? [highlight(o.p[0], term), [meta?.families[o.p[2]], locations[o.p[1]] || `${o.p[4].toFixed(2)}, ${o.p[3].toFixed(2)}`].filter(Boolean).join(' · ')]
       : [o.r.name, meta?.families[o.r.family] ?? ''];
 
   return (
@@ -202,7 +204,7 @@ export default function SearchBox() {
                   {lead(o)}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-fg t-body-md">{main}<span className="sr-only">{o.kind === 'area' ? ', area' : o.kind === 'place' ? ', abandoned place' : ', recent'}</span></span>
-                    {sub && <span className="block truncate text-fg2 t-body-sm">{sub}</span>}
+                    {sub && <span className="line-clamp-2 text-fg2 t-body-sm">{sub}</span>}
                   </span>
                 </li>
               );

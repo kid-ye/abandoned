@@ -34,7 +34,7 @@ export const PALETTES: Record<'light' | 'dark', Palette> = {
     building: '#2B2B2B', buildingLine: '#333333',
     minor: '#3C4043', minorCase: '#2A2A2A', major: '#4A4E52', majorCase: '#2A2A2A', motorway: '#5F5A3A', motorwayCase: '#3A3726',
     rail: '#5F6368', border: '#80868B', borderState: '#5F6368',
-    label: '#9AA0A6', city: '#E8EAED', halo: '#1D1D1D',
+    label: '#B8BDC3', city: '#E8EAED', halo: '#1D1D1D',
     surface: '#1F1F1F', onSurface: '#E3E3E3', route: '#8AB4F8', routeAlt: '#5F6368', danger: '#F28B82',
     familyLabels: FAMILY_COLORS_DARK,
   },

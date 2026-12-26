@@ -10,6 +10,7 @@ export async function fakeServices(page: Page) {
     const url = new URL(route.request().url());
     const q = (url.searchParams.get('q') ?? '').toLowerCase();
     const [, , service, ...rest] = url.pathname.split('/');
+    if (service === 'locations') return route.continue();
     if (service === 'photon') {
       const hit = 'berlin'.startsWith(q) && q.length >= 2;
       return route.fulfill(json({ features: hit ? [{ geometry: { coordinates: [13.4, 52.52] }, properties: BERLIN }] : [] }));
