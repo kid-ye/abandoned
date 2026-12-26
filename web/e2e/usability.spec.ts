@@ -67,3 +67,20 @@ test('late map initialization leaves the selected tab and focus alone', async ({
   await expect(photos).toHaveAttribute('aria-selected', 'true');
   await expect(photos).toBeFocused();
 });
+
+test('Rajasthan scrolls past the highlights to every matching place', async ({ page }) => {
+  await page.goto('/area/r1942920#9.45/26.9873/71.1187');
+  const list = page.getByRole('list', { name: 'Results' });
+  const links = list.getByRole('link');
+  await expect(links.nth(7)).toBeAttached();
+  const count = await page.getByText(/^[\d,]+ abandoned places$/).innerText();
+  const total = Number(count.split(' ')[0].replaceAll(',', ''));
+  while (await links.count() < total) {
+    const before = await links.count();
+    await links.last().scrollIntoViewIfNeeded();
+    await expect.poll(() => links.count()).toBeGreaterThan(before);
+  }
+  await expect(links).toHaveCount(total);
+  expect(await links.evaluateAll((nodes) => new Set(nodes.map((n) => n.getAttribute('href'))).size)).toBe(total);
+  await expect(page.getByText(/Zoom in to see them all/)).toHaveCount(0);
+});

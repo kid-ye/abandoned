@@ -11,8 +11,8 @@ import ResultRow from '@/components/panels/ResultRow';
 
 const PAGE = 40;
 
-export default function PlaceList({ rows, total, resetKey, meta: metaLine }: {
-  rows: CellRec[]; total: number; resetKey: string; meta?: (r: CellRec) => string | undefined;
+export default function PlaceList({ rows, total, resetKey, showProgress, meta: metaLine }: {
+  rows: CellRec[]; total: number; resetKey: string; showProgress?: boolean; meta?: (r: CellRec) => string | undefined;
 }) {
   const { meta, setHover } = useApp();
   const locations = useLocations(rows.slice(0, 10).filter((r) => !r[4]).map((r) => r[0]));
@@ -50,6 +50,11 @@ export default function PlaceList({ rows, total, resetKey, meta: metaLine }: {
           </li>
         )}
       </ul>
+      {showProgress && total > PAGE && (
+        <p className="px-6 py-4 text-center text-fg2 t-body-md">
+          {shown.length === total ? `All ${total.toLocaleString()} places shown` : `${shown.length.toLocaleString()} of ${total.toLocaleString()} places`}
+        </p>
+      )}
       {total > rows.length && rows.length === shown.length && (
         <p className="px-6 py-4 text-fg2 t-body-md">Showing {rows.length.toLocaleString()} notable places of {total.toLocaleString()}. Zoom in to see them all.</p>
       )}
