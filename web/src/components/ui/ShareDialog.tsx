@@ -12,6 +12,20 @@ export default function ShareDialog({ title, subtitle, image, url, onClose }: {
   const [svg, setSvg] = useState('');
   const [copied, setCopied] = useState(false);
   const canShare = typeof navigator !== 'undefined' && !!navigator.share;
+  const copyLink = async () => {
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(url);
+      else throw new Error('Clipboard API unavailable');
+      setCopied(true);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = url; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      setCopied(ok);
+    }
+  };
 
   useEffect(() => {
     ref.current?.showModal();
@@ -40,7 +54,7 @@ export default function ShareDialog({ title, subtitle, image, url, onClose }: {
         <div className="mt-5 flex items-center gap-2 rounded-lg border border-outline py-1 pr-1 pl-3">
           <Icon name="link" size={20} className="text-fg2" />
           <input readOnly value={url} aria-label="Link" onFocus={(e) => e.target.select()} className="min-w-0 flex-1 bg-transparent text-fg2 outline-none t-body-md" />
-          <button type="button" onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true), () => {})}
+          <button type="button" onClick={copyLink}
             className="h-10 rounded-full px-4 text-primary t-label-lg hover:bg-primary-container/40">
             {copied ? 'Copied' : 'Copy link'}
           </button>

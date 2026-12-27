@@ -44,7 +44,7 @@ async function lookupArea(osm: string): Promise<Area | null> {
 }
 
 export default function AreaPanel({ osm }: { osm: string }) {
-  const { active, area, setArea, setSelected, setPanelTitle } = useApp();
+  const { active, area, setArea, setSelected, setPanelTitle, resetFamilies } = useApp();
   const { main } = useMap();
   const [failed, setFailed] = useState(false);
   const fitted = useRef('');
@@ -71,6 +71,11 @@ export default function AreaPanel({ osm }: { osm: string }) {
   useEffect(() => {
     const map = main?.getMap();
     if (!current || !map || fitted.current === osm) return;
+    if (sessionStorage.getItem('lb-history-navigation') === '1') {
+      sessionStorage.removeItem('lb-history-navigation');
+      fitted.current = osm;
+      return;
+    }
     fitted.current = osm;
     const [w, s, e, n] = current.bbox;
     map.fitBounds([[w, s], [e, n]], { padding: viewPadding(40), maxZoom: 14, animate: !reducedMotion() });
@@ -100,6 +105,7 @@ export default function AreaPanel({ osm }: { osm: string }) {
         <Icon name="location_on" size={48} className="text-fg2" />
         <h1 className="mt-4 t-title-md">Area not found</h1>
         <p className="mt-1 text-fg2 t-body-md">This link doesn&apos;t match a known area. Try searching for it instead.</p>
+        <Link href="/" className="mt-4 rounded-full bg-primary px-5 py-2.5 text-on-primary t-label-lg">Back to map</Link>
       </div>
     );
 
@@ -129,7 +135,8 @@ export default function AreaPanel({ osm }: { osm: string }) {
       ) : !current || loading ? <RowSkeletons /> : !total ? (
         <div className="flex flex-col items-center px-8 py-10 text-center">
           <Icon name="location_on" size={48} className="text-fg2" />
-          <p className="mt-4 t-title-md">No abandoned places recorded in {current.name}</p>
+          <p className="mt-4 t-title-md">{active.length ? 'No places match the selected filters' : `No abandoned places recorded in ${current.name}`}</p>
+          {active.length > 0 && <button type="button" className="mt-3 text-sm font-semibold text-accent underline" onClick={resetFamilies}>Clear filters</button>}
           <p className="mt-1 text-fg2 t-body-md">Know one? <a className="text-primary hover:underline" href="https://wiki.openstreetmap.org/wiki/Lifecycle_prefix">Add it to OpenStreetMap</a>.</p>
         </div>
       ) : (

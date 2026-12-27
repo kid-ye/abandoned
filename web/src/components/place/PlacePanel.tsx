@@ -2,7 +2,7 @@
 // Place panel (THEME.md §5.8), in Google's order: photo carousel, title block, tabs, action row, then sections.
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useMap } from 'react-map-gl/maplibre';
 import { loadCell } from '@/lib/data';
@@ -78,10 +78,11 @@ export default function PlacePanel({ place }: { place: Place }) {
   const { meta, area, setSelected, setPanelTitle } = useApp();
   const { main } = useMap();
   const router = useRouter();
+  const params = useSearchParams();
   const toast = useToast();
   const saved = useSaved().some((s) => s.id === place.id);
   const { wiki, region, slides, loadingPhotos } = usePlaceLive(place);
-  const [tab, setTab] = useState<Tab>('overview');
+  const [tab, setTab] = useState<Tab>(() => params.get('tab') === 'photos' ? 'photos' : params.get('tab') === 'about' ? 'about' : 'overview');
   const [nearby, setNearby] = useState<Near[] | null>(null);
   const [sharing, setSharing] = useState(false);
   const [moreFacts, setMoreFacts] = useState(false);
@@ -95,12 +96,13 @@ export default function PlacePanel({ place }: { place: Place }) {
   useEffect(() => {
     setSelected({ lon: place.lon, lat: place.lat, f: place.family });
     setPanelTitle(name);
-    setTab('overview');
+    const requested = params.get('tab');
+    setTab(requested === 'photos' || requested === 'about' ? requested : 'overview');
     setMoreFacts(false);
     addRecent(savedShape);
     if (document.activeElement === document.body || !heading.current?.closest('article')?.contains(document.activeElement))
       heading.current?.focus({ preventScroll: true });
-  }, [place.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [place.id, params]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Map readiness must never reset the active tab or move keyboard focus.
   useEffect(() => {
@@ -311,7 +313,7 @@ export default function PlacePanel({ place }: { place: Place }) {
                           {r[5] ? <CommonsImg img={r[5]} width={160} loading="lazy" className="h-[110px] w-full rounded-lg bg-surface-dim object-cover" />
                             : <MapPlaceholder id={r[0]} family={fam} className="h-[110px] w-full rounded-lg" />}
                           <span className="mt-2 line-clamp-2 t-label-lg">{r[4] || `Unnamed ${type}`}</span>
-                          <span className="block truncate text-fg2 t-body-sm">{fmtDistance(r.d)} · {meta!.families[fam]}</span>
+                          <span className="block truncate text-fg2 t-body-sm">{fmtDistance(r.d)} · {meta!.families[fam]}{!r[4] ? ` · ${r[2].toFixed(3)}, ${r[1].toFixed(3)}` : ''}</span>
                         </Link>
                       </li>
                     );

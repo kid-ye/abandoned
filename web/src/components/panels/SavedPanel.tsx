@@ -18,6 +18,7 @@ function RowMenu({ place, kind }: { place: SavedPlace; kind: 'saved' | 'recents'
   const [open, setOpen] = useState(false);
   const toast = useToast();
   const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
     const away = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
@@ -31,10 +32,10 @@ function RowMenu({ place, kind }: { place: SavedPlace; kind: 'saved' | 'recents'
   };
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-label={`More options for ${place.name}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+      <button ref={trigger} type="button" aria-label={`More options for ${place.name}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
         className="grid size-10 place-items-center rounded-full text-fg2 hover:bg-surface-dim"><Icon name="more_vert" /></button>
       {open && (
-        <div role="menu" className="absolute top-10 right-0 z-10 w-56 rounded bg-surface py-2 shadow-e2" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
+        <div role="menu" className="absolute top-10 right-0 z-10 w-56 rounded bg-surface py-2 shadow-e2" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setOpen(false); trigger.current?.focus(); } }}>
           {kind === 'saved' && LISTS.filter((l) => l.id !== (place.list ?? 'saved')).map((l) => (
             <button key={l.id} type="button" role="menuitem" autoFocus onClick={() => { setOpen(false); moveSaved(place.id, l.id); toast(`Moved to ${l.label}`, { label: 'Undo', run: () => moveSaved(place.id, place.list ?? 'saved') }); }}
               className="flex h-10 w-full items-center gap-3 px-4 text-fg t-body-md hover:bg-surface-dim">

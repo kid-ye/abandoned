@@ -35,7 +35,7 @@ export default function PhotoViewer({ place }: { place: Place }) {
   const thumbs = useRef<HTMLUListElement>(null);
 
   const go = (to: number) => { if (to >= 0 && to < n && to !== i) router.replace(`${base}/photos?i=${to}`, { scroll: false }); };
-  const close = () => router.push(base);
+  const close = () => router.push(`${base}?tab=photos`);
 
   useEffect(() => { setMounted(true); }, []);
   useEffect(() => {
@@ -105,8 +105,8 @@ export default function PhotoViewer({ place }: { place: Place }) {
           <p className="absolute inset-0 grid place-items-center text-white/70 t-body-lg">{loadingPhotos ? 'Loading photos…' : 'No photos of this place yet.'}</p>
         )}
         {/* click the left or right third to move, like a photo app */}
-        {i > 0 && <button type="button" tabIndex={-1} aria-hidden onClick={() => go(i - 1)} className="absolute inset-y-0 left-0 w-1/3 cursor-w-resize" />}
-        {i < n - 1 && <button type="button" tabIndex={-1} aria-hidden onClick={() => go(i + 1)} className="absolute inset-y-0 right-0 w-1/3 cursor-e-resize" />}
+        {i > 0 && <button type="button" aria-label="Previous photo" onClick={() => go(i - 1)} className="absolute inset-y-0 left-0 w-1/3 cursor-w-resize" />}
+        {i < n - 1 && <button type="button" aria-label="Next photo" onClick={() => go(i + 1)} className="absolute inset-y-0 right-0 w-1/3 cursor-e-resize" />}
 
         {s && (
           <div className="absolute top-4 left-4 max-w-[min(360px,calc(100%-140px))] rounded-lg bg-[#202124]/90 px-4 py-3 shadow-e2 backdrop-blur">

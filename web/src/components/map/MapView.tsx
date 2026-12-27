@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Map, { Layer, Marker, ScaleControl, Source, useMap } from 'react-map-gl/maplibre';
 import { placeHref } from '@/lib/ids';
+import { staticDataUrl } from '@/lib/data';
 import { baseStyle, overlayLayers, placeLayers, routeLayers } from '@/lib/mapStyle';
 import { WORLD_VIEW } from '@/components/shell/useLayout';
 import { attachPins } from '@/lib/pins';
@@ -181,7 +182,7 @@ export default function MapView() {
       >
         <Source id="route" type="geojson" data={routeData} />
         {origin && meta && (
-          <Source id="places" type="vector" url={`pmtiles://${origin}/data/places.pmtiles?v=${meta.version ?? ''}`}>
+          <Source id="places" type="vector" url={`pmtiles://${new URL(staticDataUrl('places.pmtiles'), origin).host}${new URL(staticDataUrl('places.pmtiles'), origin).pathname}?v=${meta.version ?? ''}`}>
             {placeLayers(palette, active).map((l) => <Layer key={l.id} {...l} />)}
           </Source>
         )}

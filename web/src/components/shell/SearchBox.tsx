@@ -98,6 +98,9 @@ export default function SearchBox() {
 
   function choose(o: Option | undefined) {
     if (!o) return;
+    setError('');
+    setOpts([]);
+    optsFor.current = '';
     setOpen(false);
     input.current?.blur();
     if (o.kind === 'area') {
@@ -122,6 +125,8 @@ export default function SearchBox() {
     if (t.length < 2) return;
     const fresh = optsFor.current === t; // suggestions may still be for the previous keystroke
     if (fresh && open && activeIdx >= 0 && opts[activeIdx]) return choose(opts[activeIdx]);
+    const exact = fresh ? opts.find((o) => (o.kind === 'place' && fold(o.p[0]) === fold(t)) || (o.kind === 'area' && fold(o.a.name) === fold(t))) : undefined;
+    if (exact) return choose(exact);
     if (fresh && photon === 'ok' && opts.length) return choose(opts[0]);
     setLooking(true); setOpen(true);
     const areas = await searchAreasOnSubmit(t).catch(() => []);
@@ -183,7 +188,7 @@ export default function SearchBox() {
           <>
             <span aria-hidden className="h-6 w-px bg-outline" />
             <button type="button" aria-label="Clear search"
-              onClick={() => { setQ(''); setOpen(false); input.current?.focus(); if (pathname !== '/') router.push('/'); }}
+              onClick={() => { abort.current?.abort(); clearTimeout(timer.current); setQ(''); setOpts([]); setActiveIdx(-1); setError(''); setLooking(false); setOpen(false); input.current?.focus(); if (pathname !== '/') router.push('/'); }}
               className="grid size-10 place-items-center rounded-full text-fg2 hover:bg-surface-dim"><Icon name="close" /></button>
           </>
         )}

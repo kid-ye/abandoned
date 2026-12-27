@@ -58,6 +58,15 @@ def commons_ref(name):
     return hashlib.md5(name.replace(" ", "_").encode("utf-8")).hexdigest()[:2] + "/" + name
 
 
+MUSEUM = r"(?:museum|museo|musée|muzeum|múzeum|muzej|gallery|archiv|science centre|cinematheque)"
+OPEN = re.compile(rf"\b(?:is|are) (?:a|an|the|one)\b.{{0,60}}?{MUSEUM}|{MUSEUM}[^.]{{0,80}}?\b(?:is|are|collects|houses|holds|displays|documents|focuses)\b", re.I)
+
+
+def still_open(w):
+    """True when a Wikipedia lead's first sentence describes a museum in the present tense."""
+    return bool(w and OPEN.search(w[0].split(". ")[0]))
+
+
 def place_id(p):
     if p.get("wikidata_id"):
         return p["wikidata_id"].lower()
@@ -134,6 +143,8 @@ def main():
         path = os.path.join(ROOT, "data", name)
         return json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
     wiki, nearby = load("wiki.json"), load("nearby.json")
+    # OSM marks museums closed for renovation or moved elsewhere as disused; their article still says "is a museum".
+    places = [x for x in places if not (x[1] == "disused museum" and still_open(wiki.get(x[0].get("wikipedia", "").replace("_", " "))))]
     where = locations([(p["lat"], p["lon"]) for p, _, _ in places])
 
     types, type_idx = [], {}
@@ -177,8 +188,11 @@ def main():
             n_minor += 1
             continue
         if name:
-            for k in {shard_key(w) for w in words(name)}:
-                shards.setdefault(k, []).append([name, pid, fam, lon, lat])
+            # The English article title as a second name, when it adds words: "Pripyat" finds Prypiat.
+            alias = re.sub(r"\s*\(.*\)$", "", p.get("wikipedia", "").replace("_", " "))
+            entry = [name, pid, fam, lon, lat] + ([alias] if set(words(alias)) - set(words(name)) else [])
+            for k in {shard_key(w) for w in words(name) + words(alias)}:
+                shards.setdefault(k, []).append(entry)
 
         r = rank(p)
         priority = (r, fam in (SETTLEMENT, MILITARY, INDUSTRY), -len(name or "~" * 99))
