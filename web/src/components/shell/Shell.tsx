@@ -26,8 +26,10 @@ function usePageLoaded() {
   useEffect(() => {
     if (document.readyState === 'complete') return setLoaded(true);
     const on = () => setLoaded(true);
+    // A stalled remote photo must not block the interactive map indefinitely.
+    const timer = window.setTimeout(on, 1500);
     window.addEventListener('load', on, { once: true });
-    return () => window.removeEventListener('load', on);
+    return () => { window.clearTimeout(timer); window.removeEventListener('load', on); };
   }, []);
   return loaded;
 }
@@ -56,7 +58,7 @@ function Screen({ children }: { children: React.ReactNode }) {
       </div>
       {desktop && <NavRail />}
       <Panel>{children}</Panel>
-      <div className={`absolute z-[5] transition-[left,opacity] duration-[250ms] ease-emph ${mobile && sheetSnap === 'full' ? 'pointer-events-none opacity-0' : ''}`}
+      <div inert={mobile && sheetSnap === 'full'} className={`absolute z-[5] transition-[left,opacity] duration-[250ms] ease-emph ${mobile && sheetSnap === 'full' ? 'pointer-events-none opacity-0' : ''}`}
         style={mobile ? { top: 'calc(max(12px, env(safe-area-inset-top)) + 58px)', left: 8, right: 0 } : { top: 20, left: chipsLeft, right: 12 }}>
         <Chips />
       </div>
@@ -69,7 +71,7 @@ function Screen({ children }: { children: React.ReactNode }) {
         </button>
       )}
 
-      <div className={`absolute right-3 z-[5] transition-opacity duration-200 ${controlsHidden ? 'pointer-events-none opacity-0' : ''}`}
+      <div inert={controlsHidden} className={`absolute right-3 z-[5] transition-opacity duration-200 ${controlsHidden ? 'pointer-events-none opacity-0' : ''}`}
         style={{ bottom: mobile ? 152 : 36 }}>
         <ZoomLocate />
       </div>

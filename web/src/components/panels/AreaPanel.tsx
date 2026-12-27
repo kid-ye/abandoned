@@ -6,7 +6,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMap } from 'react-map-gl/maplibre';
 import { inBox, inPolys, type BBox, type Polys } from '@/lib/geo';
 import { dataUrl } from '@/lib/data';
-import { canListAll } from '@/lib/listing';
 import { useApp, type Area } from '@/components/shell/AppState';
 import CommonsImg from '@/components/place/CommonsImg';
 import Icon from '@/components/ui/Icon';
@@ -45,7 +44,7 @@ async function lookupArea(osm: string): Promise<Area | null> {
 }
 
 export default function AreaPanel({ osm }: { osm: string }) {
-  const { meta, area, setArea, setSelected, setPanelTitle } = useApp();
+  const { active, area, setArea, setSelected, setPanelTitle, resetFamilies } = useApp();
   const { main } = useMap();
   const [failed, setFailed] = useState(false);
   const fitted = useRef('');
@@ -72,6 +71,11 @@ export default function AreaPanel({ osm }: { osm: string }) {
   useEffect(() => {
     const map = main?.getMap();
     if (!current || !map || fitted.current === osm) return;
+    if (sessionStorage.getItem('lb-history-navigation') === '1') {
+      sessionStorage.removeItem('lb-history-navigation');
+      fitted.current = osm;
+      return;
+    }
     fitted.current = osm;
     const [w, s, e, n] = current.bbox;
     map.fitBounds([[w, s], [e, n]], { padding: viewPadding(40), maxZoom: 14, animate: !reducedMotion() });
@@ -89,8 +93,8 @@ export default function AreaPanel({ osm }: { osm: string }) {
     },
     [current, inside],
   );
-  const full = !!meta && !!current && canListAll(meta, current.bbox);
-  const { rows, total, loading, error } = useListing(current?.bbox ?? null, within, full);
+  // A deliberate area search needs exact rows even when the map is zoomed out.
+  const { rows, total, loading, error, retry } = useListing(current?.bbox ?? null, within, true);
 
   useEffect(() => { if (current) setPanelTitle(current.label); }, [current, setPanelTitle]);
   const hero = rows.find((r) => r[5]);
@@ -101,6 +105,7 @@ export default function AreaPanel({ osm }: { osm: string }) {
         <Icon name="location_on" size={48} className="text-fg2" />
         <h1 className="mt-4 t-title-md">Area not found</h1>
         <p className="mt-1 text-fg2 t-body-md">This link doesn&apos;t match a known area. Try searching for it instead.</p>
+        <Link href="/" className="mt-4 rounded-full bg-primary px-5 py-2.5 text-on-primary t-label-lg">Back to map</Link>
       </div>
     );
 
@@ -116,23 +121,26 @@ export default function AreaPanel({ osm }: { osm: string }) {
           <h1 className="t-title-lg">{current?.name ?? <span className="skeleton block h-7 w-40" />}</h1>
           {current && <p className="mt-1 text-fg2 t-body-md">{[current.kind, current.where].filter(Boolean).join(' · ')}</p>}
           <p aria-live="polite" className="mt-1 text-fg2 t-body-md">
-            {!current || (full && loading) ? 'Loading places…'
-              : full ? `${total.toLocaleString()} abandoned ${total === 1 ? 'place' : 'places'}${current.polys ? '' : ' nearby'}`
-              : `${total.toLocaleString()} abandoned places · notable ones listed`}
+            {error ? 'Place count unavailable' : !current || loading ? 'Loading places…'
+              : `${total.toLocaleString()} abandoned ${total === 1 ? 'place' : 'places'}${current.polys ? '' : ' nearby'}`}
           </p>
         </div>
         <Link href="/" aria-label="Clear area" className="grid size-10 shrink-0 place-items-center rounded-full text-fg2 hover:bg-surface-dim"><Icon name="close" /></Link>
       </div>
-      {error && <p className="flex items-center gap-2 px-6 pb-3 text-fg2 t-body-md"><Icon name="error" size={20} className="text-danger" />Some places didn’t load. Check your connection and reload.</p>}
-      {current && !full && <p className="px-6 pb-3 text-fg2 t-body-md">{current.name} is big, so only notable places are listed. Search a city or region inside it to see every place.</p>}
-      {(!current || (full && loading)) ? <RowSkeletons /> : full && !total ? (
+      {error ? (
+        <p role="alert" className="flex items-center gap-2 px-6 pb-3 text-fg2 t-body-md">
+          Some places didn’t load.
+          <button type="button" onClick={retry} className="min-h-11 px-2 text-primary t-label-lg">Try again</button>
+        </p>
+      ) : !current || loading ? <RowSkeletons /> : !total ? (
         <div className="flex flex-col items-center px-8 py-10 text-center">
           <Icon name="location_on" size={48} className="text-fg2" />
-          <p className="mt-4 t-title-md">No abandoned places recorded in {current.name}</p>
+          <p className="mt-4 t-title-md">{active.length ? 'No places match the selected filters' : `No abandoned places recorded in ${current.name}`}</p>
+          {active.length > 0 && <button type="button" className="mt-3 text-sm font-semibold text-accent underline" onClick={resetFamilies}>Clear filters</button>}
           <p className="mt-1 text-fg2 t-body-md">Know one? <a className="text-primary hover:underline" href="https://wiki.openstreetmap.org/wiki/Lifecycle_prefix">Add it to OpenStreetMap</a>.</p>
         </div>
       ) : (
-        <PlaceList rows={rows} total={total} resetKey={osm} />
+        <PlaceList rows={rows} total={total} resetKey={osm + ':' + active.join(',')} showProgress />
       )}
       <PanelFooter />
     </div>

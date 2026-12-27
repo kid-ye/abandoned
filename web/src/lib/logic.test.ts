@@ -66,6 +66,9 @@ describe('search (must match pipeline/rules.py)', () => {
     expect(matchPlaces(list, 'bhang').map((s) => s[1])).toEqual(['q1', 'q3', 'q2']);
     expect(matchPlaces(list, 'haunted fort').map((s) => s[1])).toEqual(['q1']);
   });
+  it('matches the English article title too', () => {
+    expect(matchPlaces([['Prypiat', 'q1', 0, 0, 0, 'Pripyat']], 'pripy').map((s) => s[1])).toEqual(['q1']);
+  });
 });
 
 describe('geo', () => {

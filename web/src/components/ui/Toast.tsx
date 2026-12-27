@@ -2,7 +2,7 @@
 // Snackbars (THEME.md §5.16): dark pill, optional action, 4 s. Bottom-left beside the panel on desktop,
 // bottom-centre above the sheet on phones.
 
-import { createContext, useCallback, useContext, useRef, useState } from 'react';
+import { createContext, useEffect, useCallback, useContext, useRef, useState } from 'react';
 import { useApp } from '@/components/shell/AppState';
 import { PANEL_WIDTH, PANEL_WIDTH_TABLET, RAIL_WIDTH, useIsDesktop, useIsMobile } from '@/components/shell/useLayout';
 
@@ -28,15 +28,26 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 }
 
 function ToastView({ toast, onDone }: { toast: Toast | null; onDone: () => void }) {
-  const { panelOpen } = useApp();
+  const { panelOpen, sheetSnap } = useApp();
   const mobile = useIsMobile();
   const desktop = useIsDesktop();
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (!mobile || !toast) return;
+    const panel = document.getElementById('panel-content')?.parentElement;
+    if (!panel) { setHeight(0); return; }
+    const measure = () => setHeight(panel.offsetHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [mobile, toast, sheetSnap]);
   // From the layout hooks, not window: the server and the first client render must agree.
   const left = mobile ? undefined : (panelOpen ? (desktop ? RAIL_WIDTH + PANEL_WIDTH : PANEL_WIDTH_TABLET) : desktop ? RAIL_WIDTH : 0) + 24;
   return (
     <div role="status" aria-live="polite"
-      className={`pointer-events-none fixed z-[60] ${mobile ? 'inset-x-4 bottom-[156px] flex justify-center' : 'bottom-6'}`}
-      style={left !== undefined ? { left } : undefined}>
+      className={`pointer-events-none fixed z-[60] ${mobile ? 'inset-x-4 flex justify-center' : 'bottom-6'}`}
+      style={mobile ? { bottom: sheetSnap === 'full' ? 'max(16px, env(safe-area-inset-bottom))' : `min(${height + 12}px, 100dvh - 100px)` } : { left }}>
       {toast && (
         <div key={toast.id} className="pointer-events-auto flex min-h-12 max-w-[560px] items-center gap-4 rounded-md bg-inverse py-2 pr-2 pl-4 text-on-inverse shadow-e3 t-body-md">
           <span className="flex-1">{toast.text}</span>

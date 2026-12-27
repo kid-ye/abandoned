@@ -12,9 +12,9 @@ const MLY_TOKEN = process.env.MAPILLARY_TOKEN;
 
 type Service = { base: string; path: RegExp; ttl: number; timeout: number };
 const SERVICES: Record<string, Service> = {
-  photon: { base: 'https://photon.komoot.io', path: /^(api|reverse)$/, ttl: 86_400, timeout: 6_000 },
-  nominatim: { base: 'https://nominatim.openstreetmap.org', path: /^(search|reverse|lookup)$/, ttl: 7 * 86_400, timeout: 10_000 },
-  osrm: { base: 'https://routing.openstreetmap.de', path: /^routed-(car|foot|bike)\/route\/v1\/driving\/[-\d.,;]+$/, ttl: 86_400, timeout: 10_000 },
+  photon: { base: process.env.GEOCODER_URL ?? 'https://photon.komoot.io', path: /^(api|reverse)$/, ttl: 86_400, timeout: 6_000 },
+  nominatim: { base: process.env.NOMINATIM_URL ?? 'https://nominatim.openstreetmap.org', path: /^(search|reverse|lookup)$/, ttl: 7 * 86_400, timeout: 10_000 },
+  osrm: { base: process.env.ROUTER_URL ?? 'https://routing.openstreetmap.de', path: /^routed-(car|foot|bike)\/route\/v1\/driving\/[-\d.,;]+$/, ttl: 86_400, timeout: 10_000 },
   // Thumbnail URLs Mapillary hands out expire after a while: keep them an hour.
   mapillary: { base: 'https://graph.mapillary.com', path: /^images$/, ttl: 3_600, timeout: 8_000 },
 };
@@ -24,6 +24,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
   const svc = SERVICES[name];
   const path = rest.join('/');
   if (!svc || !svc.path.test(path)) return Response.json({ error: 'unknown service' }, { status: 404 });
+  if (process.env.NODE_ENV === 'production' && process.env.REQUIRE_PRIVATE_GEO_SERVICES === '1' &&
+      ((name === 'photon' && !process.env.GEOCODER_URL) || (name === 'nominatim' && !process.env.NOMINATIM_URL) || (name === 'osrm' && !process.env.ROUTER_URL)))
+    return Response.json({ error: `${name} provider not configured` }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
 
   const url = new URL(`${svc.base}/${path}`);
   req.nextUrl.searchParams.forEach((v, k) => k !== 'access_token' && url.searchParams.set(k, v));

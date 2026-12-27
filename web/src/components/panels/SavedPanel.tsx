@@ -1,6 +1,8 @@
 'use client';
 // Saved and Recents (THEME.md §6): Google's "Saved" layout — header, count, rows with thumbnails, a ⋮ per row.
 
+import { useMap } from 'react-map-gl/maplibre';
+import { WORLD_VIEW, viewPadding } from '@/components/shell/useLayout';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { placeHref } from '@/lib/ids';
@@ -16,6 +18,7 @@ function RowMenu({ place, kind }: { place: SavedPlace; kind: 'saved' | 'recents'
   const [open, setOpen] = useState(false);
   const toast = useToast();
   const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
     const away = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
@@ -29,10 +32,10 @@ function RowMenu({ place, kind }: { place: SavedPlace; kind: 'saved' | 'recents'
   };
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-label={`More options for ${place.name}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+      <button ref={trigger} type="button" aria-label={`More options for ${place.name}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
         className="grid size-10 place-items-center rounded-full text-fg2 hover:bg-surface-dim"><Icon name="more_vert" /></button>
       {open && (
-        <div role="menu" className="absolute top-10 right-0 z-10 w-56 rounded bg-surface py-2 shadow-e2" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
+        <div role="menu" className="absolute top-10 right-0 z-10 w-56 rounded bg-surface py-2 shadow-e2" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setOpen(false); trigger.current?.focus(); } }}>
           {kind === 'saved' && LISTS.filter((l) => l.id !== (place.list ?? 'saved')).map((l) => (
             <button key={l.id} type="button" role="menuitem" autoFocus onClick={() => { setOpen(false); moveSaved(place.id, l.id); toast(`Moved to ${l.label}`, { label: 'Undo', run: () => moveSaved(place.id, place.list ?? 'saved') }); }}
               className="flex h-10 w-full items-center gap-3 px-4 text-fg t-body-md hover:bg-surface-dim">
@@ -54,6 +57,16 @@ export default function SavedPanel({ kind = 'saved' }: { kind?: 'saved' | 'recen
   const [which, setWhich] = useState<SavedList>('saved');
   const list = kind === 'saved' ? saved.filter((p) => (p.list ?? 'saved') === which) : recents;
   const router = useRouter();
+  const { main } = useMap();
+  const framed = useRef(false);
+  useEffect(() => {
+    const map = main?.getMap();
+    if (kind !== 'recents' || !map || !recents.length || framed.current) return;
+    framed.current = true;
+    if (map.getZoom() !== WORLD_VIEW.zoom) return;
+    const { lat, lon } = recents[0];
+    map.flyTo({ center: [lon, lat], padding: viewPadding(), zoom: 14, animate: false });
+  }, [main, recents, kind]);
   const { meta, setSelected, setArea, setPanelTitle } = useApp();
   const title = kind === 'saved' ? 'Saved' : 'Recents';
   useEffect(() => { setSelected(null); setArea(null); setPanelTitle(title); }, [setSelected, setArea, setPanelTitle, title]);
@@ -96,6 +109,8 @@ export default function SavedPanel({ kind = 'saved' }: { kind?: 'saved' | 'recen
           <p className="mt-1 text-fg2 t-body-md">
             {kind === 'saved' ? (which === 'want' ? 'Use ⋮ on a saved place to move it here.' : 'Open a place and press Save to keep it here.') : 'Places you open will show up here.'}
           </p>
+          <button type="button" onClick={() => router.push('/')}
+            className="mt-3 min-h-11 rounded-full px-4 text-primary t-label-lg hover:bg-surface-dim">Explore the map</button>
         </div>
       ) : (
         <ul className="border-t border-outline">

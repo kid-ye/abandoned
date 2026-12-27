@@ -6,11 +6,11 @@ test('place: carousel arrows, photo viewer, keyboard and Esc', async ({ page, is
   await page.goto(KOLMANSKOP);
   const carousel = page.getByRole('region', { name: 'Photos of Kolmanskop' });
   await expect(carousel).toBeVisible({ timeout: 20_000 });
-  await expect(carousel.getByText(/(^|· )1 \/ \d+$/)).toBeVisible({ timeout: 20_000 });
+  await expect(carousel.getByText(/(^|· )1 \/ \d+(?: here)?$/)).toBeVisible({ timeout: 20_000 });
   if (!isMobile) {
     await carousel.hover();
     await carousel.getByRole('button', { name: 'Next photo' }).click();
-    await expect(carousel.getByText(/(^|· )2 \/ \d+$/)).toBeVisible();
+    await expect(carousel.getByText(/(^|· )2 \/ \d+(?: here)?$/)).toBeVisible();
   }
   await carousel.getByRole('button', { name: 'See photos' }).click();
   await expect(page).toHaveURL(/\/photos\?i=\d+/);

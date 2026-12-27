@@ -34,10 +34,12 @@ services only through the `/api` proxy). Desktop (1400×900) on the dev server; 
 phone layout (bottom sheet half and full, place page, search).
 
 **Still open**
-- **"Pripyat" finds only the area**, not the ghost town: our data uses OpenStreetMap's spelling "Prypiat". Needs
-  English alternative names (Wikidata labels/aliases) in the search shards.
-- **Doubtful "disused" places in Berlin:** Bauhaus Archive and Museum of Film and Television are listed as "Disused
-  museum" (both open; probably OSM tags left from a move or renovation).
+- ~~**"Pripyat" finds only the area**~~ FIXED 2026-12-15: search entries carry the English Wikipedia title when it
+  adds words, so "Pripyat" finds Prypiat.
+- ~~**Doubtful "disused" places in Berlin**~~ FIXED 2026-12-15: OSM tags museums that are closed for renovation or have
+  moved as disused. The build now drops a disused museum whose Wikipedia lead still calls it a museum in the present
+  tense (46 places, including Bauhaus Archive and Museum of Film and Television). Disused museums without an article
+  are unchanged.
 - **Dev server only:** on a cold start the basemap stays blank for ~8 s while the dev bundles compile; the production
   build draws it within 2 s.
 

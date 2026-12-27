@@ -16,8 +16,8 @@ export function shardKey(w: string): string {
   return 'u' + Math.floor(c.codePointAt(0)! / 64).toString(16);
 }
 
-/** [name, id, family, lon, lat] */
-export type PlaceHit = [string, string, number, number, number];
+/** [name, id, family, lon, lat, English article title when it adds words (searchable, not shown)] */
+export type PlaceHit = [string, string, number, number, number, string?];
 type Indexed = PlaceHit & { f?: string; w?: string[] };
 
 const shards = new Map<string, Promise<Indexed[]>>();
@@ -29,7 +29,7 @@ function loadShard(key: string): Promise<Indexed[]> {
       .then((list: Indexed[]) => {
         for (const s of list) {
           s.f = fold(s[0]);
-          s.w = words(s[0]);
+          s.w = words(`${s[0]} ${s[5] ?? ''}`);
         }
         return list;
       });
@@ -47,11 +47,11 @@ export function matchPlaces(list: Indexed[], term: string, limit = 6): PlaceHit[
   const starts: PlaceHit[] = [];
   const other: PlaceHit[] = [];
   for (const s of list) {
-    const sw = s.w ?? words(s[0]);
+    const sw = s.w ?? words(`${s[0]} ${s[5] ?? ''}`);
     if (!tw.every((q) => sw.some((w) => w.startsWith(q)))) continue;
     if (seen.has(s[1])) continue;
     seen.add(s[1]);
-    ((s.f ?? fold(s[0])).startsWith(ft) ? starts : other).push(s);
+    ((s.f ?? fold(s[0])).startsWith(ft) || fold(s[5] ?? '').startsWith(ft) ? starts : other).push(s);
     if (starts.length >= limit) break;
   }
   return [...starts, ...other].slice(0, limit);

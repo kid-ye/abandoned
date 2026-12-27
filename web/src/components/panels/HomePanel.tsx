@@ -17,7 +17,7 @@ import { useListing } from '@/components/panels/useListing';
 const DETAIL_ZOOM = 6;
 
 export default function HomePanel() {
-  const { meta, setArea, setSelected, setPanelTitle, viewVersion, followMap, setFollowMap, setSearchHerePending, searchHereVersion } = useApp();
+  const { meta, active, resetFamilies, setArea, setSelected, setPanelTitle, viewVersion, followMap, setFollowMap, setSearchHerePending, searchHereVersion } = useApp();
   const { main } = useMap();
   const [box, setBox] = useState<BBox | null>(null);
   const [zoom, setZoom] = useState(0);
@@ -69,7 +69,8 @@ export default function HomePanel() {
       {loading && full ? <RowSkeletons /> : full && !total ? (
         <div className="flex flex-col items-center px-8 py-10 text-center">
           <Icon name="location_on" size={48} className="text-fg2" />
-          <p className="mt-4 t-title-md">No abandoned places recorded here</p>
+          <p className="mt-4 t-title-md">{active.length ? 'No places match the selected filters' : 'No abandoned places recorded here'}</p>
+          {active.length > 0 && <button type="button" className="mt-3 text-sm font-semibold text-accent underline" onClick={resetFamilies}>Clear filters</button>}
           <p className="mt-1 text-fg2 t-body-md">Know one? <a className="text-primary hover:underline" href="https://wiki.openstreetmap.org/wiki/Lifecycle_prefix">Add it to OpenStreetMap</a>.</p>
         </div>
       ) : (

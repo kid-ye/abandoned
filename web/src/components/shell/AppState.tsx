@@ -99,7 +99,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [route, setRoute] = useState<RouteDraw | null>(null);
   const [measure, setMeasure] = useState<[number, number][] | null>(null);
   const [panelTitle, setPanelTitle] = useState('');
-  const [sheetSnap, setSheetSnap] = useState<SheetSnap>(mapOnly ? 'peek' : 'half');
+  const [sheetSnap, setSheetSnap] = useState<SheetSnap>(path === '/' ? 'peek' : 'half');
   const [menuOpen, setMenuOpen] = useState(false);
   const [followMap, setFollowMap] = useState(true);
   const [searchHerePending, setSearchHerePending] = useState(false);

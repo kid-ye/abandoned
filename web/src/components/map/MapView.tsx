@@ -8,7 +8,9 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Map, { Layer, Marker, ScaleControl, Source, useMap } from 'react-map-gl/maplibre';
 import { placeHref } from '@/lib/ids';
+import { staticDataUrl } from '@/lib/data';
 import { baseStyle, overlayLayers, placeLayers, routeLayers } from '@/lib/mapStyle';
+import { WORLD_VIEW } from '@/components/shell/useLayout';
 import { attachPins } from '@/lib/pins';
 import { PALETTES } from '@/lib/theme';
 import { useApp } from '@/components/shell/AppState';
@@ -36,6 +38,7 @@ export default function MapView() {
   const style = useMemo(() => baseStyle(base), [base]);
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [card, setCard] = useState<HoverAt | null>(null);
+  useEffect(() => () => { clearTimeout(hoverTimer.current); clearTimeout(press.current); }, []);
   const hideCard = () => { clearTimeout(hoverTimer.current); setCard(null); };
   const press = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [menu, setMenu] = useState<MenuAt | null>(null);
@@ -119,8 +122,8 @@ export default function MapView() {
     map.getCanvas().style.cursor = measure ? 'crosshair' : f ? 'pointer' : '';
     if (!f || measure) return hideCard();
     const id = String(f.properties.id);
-    if (card?.id === id) return;
     clearTimeout(hoverTimer.current);
+    if (card?.id === id) return;
     const at = { x: e.point.x, y: e.point.y, id, name: String(f.properties.n || ''), f: Number(f.properties.f) };
     hoverTimer.current = setTimeout(() => setCard(at), card ? 0 : 300);
   };
@@ -147,7 +150,7 @@ export default function MapView() {
       <Map
         id="main"
         mapStyle={style}
-        initialViewState={{ longitude: 15, latitude: 25, zoom: 1.6 }}
+        initialViewState={WORLD_VIEW}
         hash
         attributionControl={{ compact: true }}
         style={{ position: 'absolute', inset: 0 }}
@@ -179,7 +182,7 @@ export default function MapView() {
       >
         <Source id="route" type="geojson" data={routeData} />
         {origin && meta && (
-          <Source id="places" type="vector" url={`pmtiles://${origin}/data/places.pmtiles?v=${meta.version ?? ''}`}>
+          <Source id="places" type="vector" url={`pmtiles://${new URL(staticDataUrl('places.pmtiles'), origin).host}${new URL(staticDataUrl('places.pmtiles'), origin).pathname}?v=${meta.version ?? ''}`}>
             {placeLayers(palette, active).map((l) => <Layer key={l.id} {...l} />)}
           </Source>
         )}

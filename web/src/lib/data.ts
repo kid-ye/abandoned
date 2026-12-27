@@ -6,6 +6,8 @@ import type { CellRec, DetailRec, Meta, NearbyRec, Place } from './places';
 import { toPlace } from './places';
 
 const cache = new Map<string, Promise<unknown>>();
+export const DATA_ORIGIN = (process.env.NEXT_PUBLIC_DATA_CDN_ORIGIN ?? '').replace(/\/$/, '');
+export const staticDataUrl = (path: string) => `${DATA_ORIGIN}/data/${path}`;
 function getJson<T>(url: string): Promise<T> {
   let p = cache.get(url) as Promise<T> | undefined;
   if (!p) {
@@ -19,10 +21,10 @@ function getJson<T>(url: string): Promise<T> {
   return p;
 }
 
-export const getMeta = () => getJson<Meta>('/data/meta.json'); // always revalidated (next.config.ts)
+export const getMeta = () => getJson<Meta>(staticDataUrl('meta.json'));
 
 /** URL of a data file from the same build as meta.json. */
-export const dataUrl = async (path: string) => `/data/${path}?v=${(await getMeta()).version ?? ''}`;
+export const dataUrl = async (path: string) => `${staticDataUrl(path)}?v=${(await getMeta()).version ?? ''}`;
 
 /** Synchronous view of cells that have finished loading, for list rendering. */
 export const loadedCells = new Map<string, CellRec[]>();

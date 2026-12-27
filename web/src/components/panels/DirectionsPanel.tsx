@@ -29,6 +29,7 @@ export default function DirectionsPanel() {
   const mode: Mode = (['car', 'foot', 'bike'] as const).find((m) => m === params.get('mode')) ?? 'car';
   const [byMode, setByMode] = useState<ByMode>({});
   const [sel, setSel] = useState(0);
+  const [attempt, retry] = useState(0);
   const [details, setDetails] = useState(false);
 
   const update = (f: Waypoint | null, t: Waypoint | null, m: Mode) => router.replace(directionsHref(f, t, m));
@@ -48,7 +49,7 @@ export default function DirectionsPanel() {
         .then((rs) => setByMode((b) => ({ ...b, [m]: rs })))
         .catch((e) => { if (e.name !== 'AbortError') setByMode((b) => ({ ...b, [m]: 'error' })); });
     return () => ctl.abort();
-  }, [from?.lat, from?.lon, to?.lat, to?.lon]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [from?.lat, from?.lon, to?.lat, to?.lon, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { setSel(0); setDetails(false); }, [mode]);
   const current = byMode[mode];
@@ -79,7 +80,7 @@ export default function DirectionsPanel() {
   const loading = !!from && !!to && current === undefined;
 
   return (
-    <div className="pb-6">
+    <div className="pb-6 max-md:pb-10">
       <div className="flex items-center justify-between px-6 pt-2 pb-2">
         <h1 className="t-title-lg">Directions</h1>
         <button type="button" aria-label="Close directions" onClick={() => router.push(area ? `/area/${area.osm}` : '/')}
@@ -104,7 +105,7 @@ export default function DirectionsPanel() {
       </div>
 
       {/* From / To */}
-      <div className="mt-3 flex items-center gap-3 px-4">
+      <div className="mt-3 max-md:mt-1 flex items-center gap-3 px-4">
         <div aria-hidden className="flex flex-col items-center self-stretch pt-3.5 pb-2.5">
           <span className="size-3.5 rounded-full border-[3px] border-fg bg-surface" />
           <span className="my-1 flex-1 border-l-2 border-dotted border-fg2" />
@@ -118,9 +119,10 @@ export default function DirectionsPanel() {
           className="grid size-10 shrink-0 place-items-center rounded-full text-fg2 hover:bg-surface-dim"><Icon name="swap_vert" /></button>
       </div>
 
-      <div aria-live="polite" className="px-6 pt-4">
+      <div aria-live="polite" className="px-6 pt-4 max-md:pt-1">
         {loading && <div className="space-y-2" aria-label="Finding routes"><span className="skeleton block h-16" /><span className="skeleton block h-16" /></div>}
-        {current === 'error' && <p className="flex items-center gap-2 text-fg2 t-body-md"><Icon name="error" size={20} className="text-danger" />The route service didn’t answer. Check your connection and try again.</p>}
+        {current === 'error' && <p className="flex items-center gap-2 text-fg2 t-body-md"><Icon name="error" size={20} className="text-danger" />The route service didn’t answer. Check your connection.
+          <button type="button" className="min-h-11 shrink-0 px-2 text-primary t-label-lg" onClick={() => retry((n) => n + 1)}>Try again</button></p>}
         {routes && !routes.length && <p className="text-fg2 t-body-md">No {MODES.find((m) => m.id === mode)!.label.toLowerCase()} route found between these points. Try another travel mode, or pick a point on a road.</p>}
         {!from && !to && <p className="text-fg2 t-body-md">Choose a start and a destination, or right-click the map and pick “Directions from here”.</p>}
       </div>
@@ -171,8 +173,8 @@ export default function DirectionsPanel() {
           )}
 
           {ext && (
-            <div className="flex flex-wrap items-center gap-2 px-6 pt-4">
-              <span className="text-fg2 t-body-md">Navigate with</span>
+            <div className="flex flex-wrap items-center gap-2 px-6 pt-4 max-md:px-3 max-md:pt-2">
+              <span className="text-fg2 t-body-md max-md:sr-only">Navigate with</span>
               <a href={ext.google} target="_blank" rel="noopener" className="flex h-9 items-center gap-1 rounded-full border border-outline px-3 text-primary t-label-lg hover:bg-surface-dim">Google Maps <Icon name="open_in_new" size={16} /></a>
               <a href={ext.apple} target="_blank" rel="noopener" className="flex h-9 items-center gap-1 rounded-full border border-outline px-3 text-primary t-label-lg hover:bg-surface-dim">Apple Maps <Icon name="open_in_new" size={16} /></a>
             </div>

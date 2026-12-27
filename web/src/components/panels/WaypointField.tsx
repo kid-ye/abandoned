@@ -19,6 +19,7 @@ export default function WaypointField({ label, value, onChange, autoFocus }: {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [msg, setMsg] = useState('');
+  const [looking, setLooking] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const abort = useRef<AbortController | null>(null);
   const areasOk = useRef(false); // Photon gave area suggestions for the current text
@@ -27,26 +28,32 @@ export default function WaypointField({ label, value, onChange, autoFocus }: {
 
   function search(v: string) {
     setText(v);
+    setMsg('');
     clearTimeout(timer.current);
     const term = v.trim();
     if (term.length < 2) { setOpts([me]); setOpen(true); setActive(-1); return; }
     timer.current = setTimeout(() => {
+      setLooking(true);
       abort.current?.abort();
       abort.current = new AbortController();
-      searchAll(term, abort.current.signal, ({ areas, places, photon }) => {
+      searchAll(term, abort.current.signal, ({ areas, places, photon, failed }) => {
+        setLooking(false);
         areasOk.current = photon === 'ok';
         setOpts([
           ...areas.map((x) => ({ w: { label: x.label, lon: x.center[0], lat: x.center[1] }, title: x.name, sub: [x.kind, x.where].filter(Boolean).join(' · ') })),
-          ...places.slice(0, 5).map((x) => ({ w: { label: x[0], lon: x[3], lat: x[4] }, title: x[0], family: x[2] })),
+          ...places.slice(0, 5).map((x) => ({ w: { label: x[0], lon: x[3], lat: x[4] }, title: x[0], sub: x[5], family: x[2] })),
         ]);
         setActive(-1);
         setOpen(true);
+        if (failed) setMsg('Search is temporarily unavailable. Press Enter to try again.');
+        else if (!areas.length && !places.length) setMsg('No matching places found. Try a nearby town or region.');
       });
     }, 200);
   }
 
   function pick(o: Opt | undefined) {
     if (!o) return;
+    setMsg('');
     setOpen(false);
     if (o.w !== 'me') { setText(null); onChange(o.w); return; }
     if (!navigator.geolocation) { setMsg('Location is not available in this browser.'); return; }
@@ -90,7 +97,7 @@ export default function WaypointField({ label, value, onChange, autoFocus }: {
         onBlur={() => setTimeout(() => { setOpen(false); setText(null); }, 150)}
         className="h-10 w-full rounded-lg border border-outline bg-surface px-3 text-fg outline-none t-body-md placeholder:text-fg2 focus:border-2 focus:border-primary focus:px-[11px]"
       />
-      {msg && <p role="status" className="mt-1 text-fg2 t-body-sm">{msg}</p>}
+      {(looking || msg) && <p role="status" className="mt-1 text-fg2 t-body-sm">{looking ? 'Searching…' : msg}</p>}
       {open && opts.length > 0 && (
         <ul id={`${id}-list`} role="listbox" aria-label={`${label} suggestions`}
           className="absolute inset-x-0 top-[calc(100%+4px)] z-30 max-h-72 overflow-y-auto rounded-lg bg-surface py-1.5 shadow-e2">

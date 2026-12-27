@@ -2,7 +2,7 @@
 // Place panel (THEME.md §5.8), in Google's order: photo carousel, title block, tabs, action row, then sections.
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useMap } from 'react-map-gl/maplibre';
 import { loadCell } from '@/lib/data';
@@ -78,10 +78,11 @@ export default function PlacePanel({ place }: { place: Place }) {
   const { meta, area, setSelected, setPanelTitle } = useApp();
   const { main } = useMap();
   const router = useRouter();
+  const params = useSearchParams();
   const toast = useToast();
   const saved = useSaved().some((s) => s.id === place.id);
   const { wiki, region, slides, loadingPhotos } = usePlaceLive(place);
-  const [tab, setTab] = useState<Tab>('overview');
+  const [tab, setTab] = useState<Tab>(() => params.get('tab') === 'photos' ? 'photos' : params.get('tab') === 'about' ? 'about' : 'overview');
   const [nearby, setNearby] = useState<Near[] | null>(null);
   const [sharing, setSharing] = useState(false);
   const [moreFacts, setMoreFacts] = useState(false);
@@ -95,10 +96,16 @@ export default function PlacePanel({ place }: { place: Place }) {
   useEffect(() => {
     setSelected({ lon: place.lon, lat: place.lat, f: place.family });
     setPanelTitle(name);
-    setTab('overview');
+    const requested = params.get('tab');
+    setTab(requested === 'photos' || requested === 'about' ? requested : 'overview');
     setMoreFacts(false);
     addRecent(savedShape);
-    heading.current?.focus({ preventScroll: true });
+    if (document.activeElement === document.body || !heading.current?.closest('article')?.contains(document.activeElement))
+      heading.current?.focus({ preventScroll: true });
+  }, [place.id, params]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Map readiness must never reset the active tab or move keyboard focus.
+  useEffect(() => {
     const map = main?.getMap();
     if (!map) return;
     if (!map.getBounds().contains([place.lon, place.lat]) || map.getZoom() < 12) {
@@ -173,11 +180,11 @@ export default function PlacePanel({ place }: { place: Place }) {
       {/* ① Photos: under the floating search box on desktop, like Google */}
       <div className="md:-mt-[72px]">
         {hero.length > 0 ? (
-          <PhotoCarousel slides={hero} label={name} onOpen={openPhoto} />
+          <PhotoCarousel slides={hero} label={name} total={slides.length} onOpen={openPhoto} />
         ) : loadingPhotos ? (
-          <div aria-hidden className="skeleton h-[240px] !rounded-none" /> /* same height as photos or the band: no layout shift */
+          <div aria-hidden className="skeleton h-[240px] max-md:h-[clamp(112px,17dvh,180px)] !rounded-none" /> /* same height as photos or the band: no layout shift */
         ) : (
-          <MapPlaceholder id={place.id} family={place.family} iconSize={48} className="h-[240px] w-full md:pt-[60px]">
+          <MapPlaceholder id={place.id} family={place.family} iconSize={48} className="h-[240px] max-md:h-auto max-md:py-2 w-full md:pt-[60px]">
             <span className="text-fg2 t-body-md">No photos of this place yet</span>
             {slides.length > 0 && (
               <button type="button" onClick={() => openPhoto(0)}
@@ -194,7 +201,7 @@ export default function PlacePanel({ place }: { place: Place }) {
       </div>
 
       {/* ② Title block */}
-      <header className="px-6 pt-5 pb-3">
+      <header className="px-6 pt-5 pb-3 max-md:py-2">
         <h1 id="place-title" ref={heading} tabIndex={-1} className="t-title-lg outline-none">{name}</h1>
         <p className="mt-1 flex items-center gap-1.5 text-fg2 t-body-md">
           <Icon name={FAMILY_ICONS[place.family]} size={18} style={{ color: FAMILY_COLORS[place.family] }} />
@@ -216,7 +223,7 @@ export default function PlacePanel({ place }: { place: Place }) {
       </div>
 
       {/* ④ Actions */}
-      <ul aria-label="Actions" className="flex justify-around overflow-x-auto px-3 pt-4 pb-3 [scrollbar-width:none]">
+      <ul aria-label="Actions" className="flex justify-around overflow-x-auto px-3 pt-4 pb-3 max-md:py-1 [scrollbar-width:none]">
         {actions.map((a) => {
           const inner = (
             <>
@@ -306,7 +313,7 @@ export default function PlacePanel({ place }: { place: Place }) {
                           {r[5] ? <CommonsImg img={r[5]} width={160} loading="lazy" className="h-[110px] w-full rounded-lg bg-surface-dim object-cover" />
                             : <MapPlaceholder id={r[0]} family={fam} className="h-[110px] w-full rounded-lg" />}
                           <span className="mt-2 line-clamp-2 t-label-lg">{r[4] || `Unnamed ${type}`}</span>
-                          <span className="block truncate text-fg2 t-body-sm">{fmtDistance(r.d)} · {meta!.families[fam]}</span>
+                          <span className="block truncate text-fg2 t-body-sm">{fmtDistance(r.d)} · {meta!.families[fam]}{!r[4] ? ` · ${r[2].toFixed(3)}, ${r[1].toFixed(3)}` : ''}</span>
                         </Link>
                       </li>
                     );
